@@ -489,7 +489,7 @@ function requireMcpAuthorization(req, res) {
 app.post("/mcp", async (req, res) => {
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
-    if (ADMIN_TOKEN && req.headers.authorization?.replace(/^Bearer\s+/i, "") !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação MCP necessária." });
+    if (!requireMcpAuthorization(req, res)) return;
     const mcp = createMcpServer();
     await mcp.connect(transport);
     await transport.handleRequest(req, res, req.body);
