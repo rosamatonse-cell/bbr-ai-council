@@ -7,6 +7,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { z } from "zod";
+import { addDebateModel, listDebateModels, removeDebateModel, runDebate, listDebates } from "./debate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -227,7 +228,20 @@ mcp.registerTool("council_list_tasks", {
   inputSchema: {}
 }, async () => ({ content: [{ type: "text", text: JSON.stringify([...tasks.values()], null, 2) }] }));
 
-return mcp;\n}\n\napp.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
+
+mcp.registerTool("council_run_debate", {
+  description: "Executa um debate real entre os modelos configurados: propostas paralelas, rondas de crítica/revisão e síntese do presidente.",
+  inputSchema: { prompt: z.string().min(8).max(12000), rounds: z.number().int().min(1).max(3).default(2) }
+}, async ({ prompt, rounds }) => {
+  try {
+    const result = await runDebate({ prompt, rounds });
+    log("debate_completed", "Debate concluído pelo MCP", { debateId: result.id, participants: result.participantCount });
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: error.message }] };
+  }
+});
+\nreturn mcp;\n}\n\napp.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
 app.get("/api/status", (_req, res) => res.json(snapshot()));
 app.get("/api/servers", (_req, res) => res.json([...servers.values()].map(safeServer)));
 app.get("/api/tasks", (_req, res) => res.json([...tasks.values()]));
@@ -261,7 +275,40 @@ app.delete("/api/servers/:id", requireAdmin, async (req, res) => {
   await disconnectRemote(item); servers.delete(item.id); res.json({ ok: true });
 });
 
-app.post("/mcp", async (req, res) => {
+
+app.get("/api/models", (_req, res) => res.json(listDebateModels()));
+function requireCouncilAdmin(req, res, next) {
+  if (!ADMIN_TOKEN) return res.status(503).json({ error: "O administrador ainda não configurou COUNCIL_ADMIN_TOKEN no Render." });
+  const supplied = req.headers.authorization?.replace(/^Bearer\\s+/i, "");
+  if (supplied !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação necessária." });
+  next();
+}
+app.post("/api/models", requireCouncilAdmin, (req, res) => {
+  try { res.status(201).json(addDebateModel(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.delete("/api/models/:id", requireCouncilAdmin, (req, res) => {
+  if (!removeDebateModel(req.params.id)) return res.status(404).json({ error: "Modelo não encontrado." });
+  res.json({ ok: true });
+});
+app.get("/api/debates", (_req, res) => res.json(listDebates()));
+app.post("/api/debates", requireCouncilAdmin, async (req, res) => {
+  const title = String(req.body?.prompt || "").trim().slice(0, 100);
+  const task = { id: crypto.randomUUID(), title: "Debate: " + title, description: "Conselho multi-IA", serverId: null, status: "running", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  tasks.set(task.id, task);
+  log("debate_started", "O conselho iniciou um debate", { taskId: task.id });
+  try {
+    const result = await runDebate(req.body || {});
+    task.status = "completed"; task.updatedAt = new Date().toISOString();
+    log("debate_completed", "Debate concluído", { debateId: result.id, participants: result.participantCount });
+    res.json(result);
+  } catch (error) {
+    task.status = "failed"; task.description = error.message; task.updatedAt = new Date().toISOString();
+    log("debate_failed", "O debate não foi concluído", { error: error.message });
+    res.status(400).json({ error: error.message });
+  }
+});
+\napp.post("/mcp", async (req, res) => {
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
     if (ADMIN_TOKEN && req.headers.authorization?.replace(/^Bearer\\s+/i, "") !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação MCP necessária." });\n    const mcp = createMcpServer();\n    await mcp.connect(transport);
