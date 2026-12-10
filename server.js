@@ -29,7 +29,7 @@ function log(type, message, details = {}) {
 function safeServer(server) {
   return {
     id: server.id, name: server.name, url: server.url,
-    status: server.status, connectedAt: server.connectedAt,
+    status: (server.agentStatus && server.lastSeenAt && Date.now() - Date.parse(server.lastSeenAt) > HEARTBEAT_TTL_MS) ? "disconnected" : server.status, agentStatus: server.agentStatus || null, currentTask: server.currentTask || null, connectedAt: server.connectedAt,
     lastSeenAt: server.lastSeenAt, lastError: server.lastError || null,
     tools: server.tools || [], activeCalls: server.activeCalls || 0
   };
@@ -57,10 +57,11 @@ function requireAdmin(req, res, next) {
 }
 function counts() {
   const all = [...servers.values()];
-  const connected = all.filter(s => s.status === "connected");
-  const working = all.filter(s => s.activeCalls > 0 || [...tasks.values()].some(t => t.serverId === s.id && t.status === "running"));
+  const isFresh = s => !s.agentStatus || (s.lastSeenAt && Date.now() - Date.parse(s.lastSeenAt) <= HEARTBEAT_TTL_MS);
+  const connected = all.filter(s => s.status === "connected" && isFresh(s));
+  const working = connected.filter(s => s.agentStatus === "working" || s.activeCalls > 0 || [...tasks.values()].some(t => t.serverId === s.id && t.status === "running"));
   const available = connected.filter(s => !working.includes(s));
-  const disconnected = all.filter(s => s.status !== "connected");
+  const disconnected = all.filter(s => s.status !== "connected" || !isFresh(s));
   const runningTasks = [...tasks.values()].filter(t => t.status === "running").length;
   return { total: all.length, connected: connected.length, working: working.length, available: available.length, disconnected: disconnected.length, runningTasks };
 }
@@ -106,7 +107,7 @@ async function disconnectRemote(server) {
   log("disconnected", `Servidor desligado: ${server.name}`, { serverId: server.id });
 }
 
-const mcp = new McpServer({ name: "bbr-ai-council", version: "0.1.0" });
+function createMcpServer() {\nconst mcp = new McpServer({ name: "bbr-ai-council", version: "0.1.0" });
 
 mcp.registerTool("council_get_status", {
   description: "Mostra quantas IAs/servidores MCP estão ligados, a trabalhar, disponíveis ou desligados.",
@@ -226,7 +227,7 @@ mcp.registerTool("council_list_tasks", {
   inputSchema: {}
 }, async () => ({ content: [{ type: "text", text: JSON.stringify([...tasks.values()], null, 2) }] }));
 
-app.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
+return mcp;\n}\n\napp.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
 app.get("/api/status", (_req, res) => res.json(snapshot()));
 app.get("/api/servers", (_req, res) => res.json([...servers.values()].map(safeServer)));
 app.get("/api/tasks", (_req, res) => res.json([...tasks.values()]));
@@ -263,7 +264,7 @@ app.delete("/api/servers/:id", requireAdmin, async (req, res) => {
 app.post("/mcp", async (req, res) => {
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
-    await mcp.connect(transport);
+    if (ADMIN_TOKEN && req.headers.authorization?.replace(/^Bearer\\s+/i, "") !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação MCP necessária." });\n    const mcp = createMcpServer();\n    await mcp.connect(transport);
     await transport.handleRequest(req, res, req.body);
   } catch (error) {
     console.error("MCP request failed:", error);
