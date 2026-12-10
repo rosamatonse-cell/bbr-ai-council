@@ -11,7 +11,9 @@ import { addDebateModel, listDebateModels, removeDebateModel, runDebate, listDeb
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: false, limit: "16kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT || 3000);
@@ -313,6 +315,176 @@ app.post("/api/debates", requireCouncilAdmin, async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 });
+
+
+const oauthClients = new Map();
+const oauthCodes = new Map();
+const oauthAccessTokens = new Map();
+const OAUTH_CODE_TTL_MS = 5 * 60 * 1000;
+const OAUTH_ACCESS_TTL_MS = 60 * 60 * 1000;
+const OAUTH_SCOPE = "mcp";
+
+function publicOrigin(req) {
+  return req.protocol + "://" + req.get("host");
+}
+function htmlEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+function constantTimeEqual(a, b) {
+  const left = Buffer.from(String(a || ""));
+  const right = Buffer.from(String(b || ""));
+  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
+}
+function bearerToken(req) {
+  return req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+}
+function oauthMetadata(origin) {
+  return {
+    issuer: origin,
+    authorization_endpoint: origin + "/authorize",
+    token_endpoint: origin + "/token",
+    registration_endpoint: origin + "/register",
+    revocation_endpoint: origin + "/revoke",
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code"],
+    code_challenge_methods_supported: ["S256"],
+    token_endpoint_auth_methods_supported: ["none"],
+    scopes_supported: [OAUTH_SCOPE]
+  };
+}
+function isRegisteredRedirect(client, redirectUri) {
+  return Boolean(client && client.redirectUris.includes(redirectUri));
+}
+function validateOAuthRedirect(uri) {
+  const parsed = new URL(uri);
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback)) {
+    throw new Error("redirect_uri deve usar HTTPS (HTTP só é permitido para loopback).");
+  }
+  if (parsed.username || parsed.password || parsed.hash) throw new Error("redirect_uri inválido.");
+  return parsed.toString();
+}
+
+app.get("/.well-known/oauth-authorization-server", (req, res) => {
+  res.json(oauthMetadata(publicOrigin(req)));
+});
+app.get("/.well-known/oauth-protected-resource", (req, res) => {
+  const origin = publicOrigin(req);
+  res.json({ resource: origin + "/mcp", authorization_servers: [origin], bearer_methods_supported: ["header"], scopes_supported: [OAUTH_SCOPE] });
+});
+app.get("/.well-known/oauth-protected-resource/mcp", (req, res) => {
+  const origin = publicOrigin(req);
+  res.json({ resource: origin + "/mcp", authorization_servers: [origin], bearer_methods_supported: ["header"], scopes_supported: [OAUTH_SCOPE] });
+});
+
+app.post("/register", (req, res) => {
+  try {
+    const name = String(req.body?.client_name || "MCP client").trim().slice(0, 100);
+    const supplied = req.body?.redirect_uris;
+    if (!Array.isArray(supplied) || supplied.length < 1 || supplied.length > 10) {
+      return res.status(400).json({ error: "invalid_client_metadata", error_description: "Envia entre 1 e 10 redirect_uris." });
+    }
+    const redirectUris = [...new Set(supplied.map(validateOAuthRedirect))];
+    const clientId = crypto.randomUUID();
+    oauthClients.set(clientId, { clientId, name, redirectUris, createdAt: Date.now() });
+    res.status(201).json({
+      client_id: clientId,
+      client_name: name,
+      redirect_uris: redirectUris,
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code"],
+      response_types: ["code"]
+    });
+  } catch (error) {
+    res.status(400).json({ error: "invalid_client_metadata", error_description: error.message });
+  }
+});
+
+app.get("/authorize", (req, res) => {
+  const q = req.query;
+  const client = oauthClients.get(String(q.client_id || ""));
+  const redirectUri = String(q.redirect_uri || "");
+  if (q.response_type !== "code" || !isRegisteredRedirect(client, redirectUri) ||
+      q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(String(q.code_challenge || "")) ||
+      !String(q.state || "")) {
+    return res.status(400).send("Pedido OAuth inválido. Regista o cliente novamente e exige PKCE S256 e state.");
+  }
+  const fields = {
+    client_id: q.client_id, redirect_uri: redirectUri, response_type: "code",
+    state: q.state, code_challenge: q.code_challenge, code_challenge_method: "S256",
+    scope: OAUTH_SCOPE, resource: String(q.resource || "")
+  };
+  const hidden = Object.entries(fields).map(([key, value]) =>
+    '<input type="hidden" name="' + htmlEscape(key) + '" value="' + htmlEscape(value) + '">').join("");
+  res.type("html").send('<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autorizar Bbr AI Council</title><body style="font:16px system-ui;max-width:440px;margin:10vh auto;padding:24px;color:#17202a"><h1>Autorizar Bbr AI Council</h1><p>Cliente: ' + htmlEscape(client.name) + '</p><p>Introduz o token administrativo configurado no Render. O token é validado neste servidor e não é entregue ao cliente MCP.</p><form method="post" action="/authorize">' + hidden + '<label for="admin_token">Token administrativo</label><input id="admin_token" name="admin_token" type="password" autocomplete="current-password" required style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px"><button style="padding:12px 18px">Autorizar ligação</button></form></body></html>');
+});
+
+app.post("/authorize", (req, res) => {
+  const body = req.body || {};
+  const client = oauthClients.get(String(body.client_id || ""));
+  const redirectUri = String(body.redirect_uri || "");
+  if (body.response_type !== "code" || !isRegisteredRedirect(client, redirectUri) ||
+      body.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(String(body.code_challenge || "")) ||
+      !String(body.state || "")) {
+    return res.status(400).send("Pedido OAuth inválido.");
+  }
+  if (!ADMIN_TOKEN || !constantTimeEqual(body.admin_token, ADMIN_TOKEN)) {
+    return res.status(401).type("html").send("<h1>Token inválido</h1><p>Confirma o COUNCIL_ADMIN_TOKEN no Render.</p><a href=\"javascript:history.back()\">Voltar</a>");
+  }
+  const code = crypto.randomBytes(32).toString("base64url");
+  oauthCodes.set(code, {
+    clientId: client.clientId, redirectUri, codeChallenge: body.code_challenge,
+    scope: OAUTH_SCOPE, resource: String(body.resource || ""), expiresAt: Date.now() + OAUTH_CODE_TTL_MS
+  });
+  const target = new URL(redirectUri);
+  target.searchParams.set("code", code);
+  target.searchParams.set("state", String(body.state));
+  res.redirect(302, target.toString());
+});
+
+app.post("/token", (req, res) => {
+  const body = req.body || {};
+  if (body.grant_type !== "authorization_code") return res.status(400).json({ error: "unsupported_grant_type" });
+  const code = String(body.code || "");
+  const record = oauthCodes.get(code);
+  if (!record || record.expiresAt < Date.now()) {
+    oauthCodes.delete(code);
+    return res.status(400).json({ error: "invalid_grant", error_description: "Código inexistente, expirado ou já utilizado." });
+  }
+  if (String(body.client_id || "") !== record.clientId || String(body.redirect_uri || "") !== record.redirectUri) {
+    return res.status(400).json({ error: "invalid_grant", error_description: "Cliente ou redirect_uri não corresponde." });
+  }
+  const verifier = String(body.code_verifier || "");
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return res.status(400).json({ error: "invalid_request", error_description: "code_verifier inválido." });
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  if (!constantTimeEqual(challenge, record.codeChallenge)) return res.status(400).json({ error: "invalid_grant", error_description: "Falha na validação PKCE." });
+  if (record.resource && body.resource && String(body.resource) !== record.resource) {
+    return res.status(400).json({ error: "invalid_target" });
+  }
+  oauthCodes.delete(code);
+  const accessToken = crypto.randomBytes(32).toString("base64url");
+  oauthAccessTokens.set(accessToken, { clientId: record.clientId, scope: record.scope, expiresAt: Date.now() + OAUTH_ACCESS_TTL_MS });
+  res.set("Cache-Control", "no-store");
+  res.set("Pragma", "no-cache");
+  res.json({ access_token: accessToken, token_type: "Bearer", expires_in: Math.floor(OAUTH_ACCESS_TTL_MS / 1000), scope: record.scope });
+});
+
+app.post("/revoke", (req, res) => {
+  oauthAccessTokens.delete(String(req.body?.token || ""));
+  res.status(200).json({});
+});
+
+function requireMcpAuthorization(req, res) {
+  const origin = publicOrigin(req);
+  const token = bearerToken(req);
+  if (ADMIN_TOKEN && constantTimeEqual(token, ADMIN_TOKEN)) return true;
+  const record = oauthAccessTokens.get(token);
+  if (record && record.expiresAt > Date.now() && record.scope.split(" ").includes(OAUTH_SCOPE)) return true;
+  if (token) oauthAccessTokens.delete(token);
+  res.set("WWW-Authenticate", 'Bearer resource_metadata="' + origin + '/.well-known/oauth-protected-resource/mcp", error="invalid_token"');
+  res.status(401).json({ error: "Autenticação OAuth necessária.", resource_metadata: origin + "/.well-known/oauth-protected-resource/mcp" });
+  return false;
+}
 
 app.post("/mcp", async (req, res) => {
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
