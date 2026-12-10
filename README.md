@@ -34,13 +34,26 @@ Criar um Web Service ligado a este repositório:
 
 O ficheiro `render.yaml` contém a configuração proposta. O plano inicial está definido como gratuito.
 
-Definir `COUNCIL_ADMIN_TOKEN` no ambiente do Render para proteger operações de escrita do painel e chamadas MCP. Para ativar o Meta Muse Ember 1.1, definir também `OPENROUTER_API_KEY` no ambiente do Render. Se estiver definido, inserir o mesmo token no campo de administração do painel e configurar a autenticação Bearer no cliente MCP. Nunca colocar tokens no código ou em mensagens públicas.
+Definir `COUNCIL_ADMIN_TOKEN` no ambiente do Render. Este segredo protege as operações administrativas e serve como credencial de autenticação na página OAuth do Council. Para ativar o Meta Muse Ember 1.1, definir também `OPENROUTER_API_KEY`. Nunca colocar tokens no código ou em mensagens públicas.
 
 ## Ligar servidores MCP
 
 No painel, registar um endpoint HTTPS público de um servidor MCP confiável e carregar em **Ligar**. O Council inicia a ligação MCP, consulta a lista de ferramentas e permite encaminhar chamadas para essas ferramentas.
 
-A primeira versão não faz login OAuth nem suporta todos os métodos de autenticação proprietários. Servidores que exijam autenticação especial precisam de integração adicional.
+O endpoint MCP implementa OAuth 2.1 Authorization Code com PKCE S256, Dynamic Client Registration e metadados de recurso/autorização. O utilizador autoriza o cliente na página `/authorize`, introduzindo o `COUNCIL_ADMIN_TOKEN`; o segredo é validado no servidor e não é entregue ao cliente MCP. Os IDs de cliente e access tokens são assinados pelo segredo administrativo. Os access tokens expiram após 1 hora. Não há refresh tokens nesta versão; o cliente pode repetir o fluxo OAuth quando o token expirar.
+
+## OAuth 2.1 e descoberta de metadados
+
+- Recurso protegido: `/.well-known/oauth-protected-resource/mcp` (também é servido o caminho sem `/mcp`).
+- Metadados do servidor de autorização: `/.well-known/oauth-authorization-server`.
+- Registo dinâmico de clientes: `POST /register`.
+- Autorização: `GET/POST /authorize`.
+- Troca de código PKCE: `POST /token`.
+- Revogação: `POST /revoke`.
+- Método de cliente suportado: `none` (clientes públicos), com PKCE obrigatório em `S256` e validação exata de `redirect_uri`.
+- O endpoint `/mcp` aceita access tokens OAuth assinados e mantém compatibilidade com o Bearer administrativo legado.
+
+O fluxo OAuth é para clientes MCP compatíveis com OAuth 2.1. Isto não transforma automaticamente qualquer modelo de IA em agente MCP: modelos como Claude devem ser adicionados ao motor de debate via API do fornecedor ou OpenRouter, enquanto servidores MCP externos são registados como ferramentas/servidores.
 
 ## Ferramentas MCP expostas
 
