@@ -108,7 +108,8 @@ async function disconnectRemote(server) {
   log("disconnected", `Servidor desligado: ${server.name}`, { serverId: server.id });
 }
 
-function createMcpServer() {\nconst mcp = new McpServer({ name: "bbr-ai-council", version: "0.1.0" });
+function createMcpServer() {
+const mcp = new McpServer({ name: "bbr-ai-council", version: "0.1.0" });
 
 mcp.registerTool("council_get_status", {
   description: "Mostra quantas IAs/servidores MCP estão ligados, a trabalhar, disponíveis ou desligados.",
@@ -241,7 +242,11 @@ mcp.registerTool("council_run_debate", {
     return { isError: true, content: [{ type: "text", text: error.message }] };
   }
 });
-\nreturn mcp;\n}\n\napp.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
+
+return mcp;
+}
+
+app.get("/health", (_req, res) => res.json({ ok: true, service: "bbr-ai-council", version: "0.1.0" }));
 app.get("/api/status", (_req, res) => res.json(snapshot()));
 app.get("/api/servers", (_req, res) => res.json([...servers.values()].map(safeServer)));
 app.get("/api/tasks", (_req, res) => res.json([...tasks.values()]));
@@ -279,7 +284,7 @@ app.delete("/api/servers/:id", requireAdmin, async (req, res) => {
 app.get("/api/models", (_req, res) => res.json(listDebateModels()));
 function requireCouncilAdmin(req, res, next) {
   if (!ADMIN_TOKEN) return res.status(503).json({ error: "O administrador ainda não configurou COUNCIL_ADMIN_TOKEN no Render." });
-  const supplied = req.headers.authorization?.replace(/^Bearer\\s+/i, "");
+  const supplied = req.headers.authorization?.replace(/^Bearer\s+/i, "");
   if (supplied !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação necessária." });
   next();
 }
@@ -308,10 +313,13 @@ app.post("/api/debates", requireCouncilAdmin, async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 });
-\napp.post("/mcp", async (req, res) => {
+
+app.post("/mcp", async (req, res) => {
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
-    if (ADMIN_TOKEN && req.headers.authorization?.replace(/^Bearer\\s+/i, "") !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação MCP necessária." });\n    const mcp = createMcpServer();\n    await mcp.connect(transport);
+    if (ADMIN_TOKEN && req.headers.authorization?.replace(/^Bearer\s+/i, "") !== ADMIN_TOKEN) return res.status(401).json({ error: "Autenticação MCP necessária." });
+    const mcp = createMcpServer();
+    await mcp.connect(transport);
     await transport.handleRequest(req, res, req.body);
   } catch (error) {
     console.error("MCP request failed:", error);
