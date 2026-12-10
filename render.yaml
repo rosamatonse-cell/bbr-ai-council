@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bbr-ai-council
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: COUNCIL_ADMIN_TOKEN
+        sync: false
+      - key: HEARTBEAT_TTL_MS
+        value: "90000"
