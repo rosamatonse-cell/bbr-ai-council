@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b17"><title>Bbr AI Council</title>
+<style>
+:root{color-scheme:dark;--bg:#071b17;--panel:#102923;--panel2:#15352d;--line:#285047;--text:#ecf7f2;--muted:#9db9ad;--green:#47d7a0;--red:#ff7777;--yellow:#f6c96b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#123b30 0,#071b17 55%);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c8ffea,#38c995 35%,#08734e 70%);box-shadow:0 0 30px #36d49a55}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;text-transform:uppercase}h1{font-size:23px;margin:2px 0}p{color:var(--muted);margin:4px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:linear-gradient(145deg,#14352d,#0d261f);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 12px 35px #0002}.metric{font-size:34px;font-weight:750;margin:8px 0 2px}.label{color:var(--muted);font-size:13px}.metric.green{color:var(--green)}.section{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:16px;margin:0 0 14px}.server,.event,.task{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffffff12}.server:first-of-type,.event:first-of-type,.task:first-of-type{border-top:0}.server-name{font-weight:650}.sub{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.status{font-size:11px;border-radius:999px;padding:5px 9px;background:#ffffff12;color:var(--muted);white-space:nowrap}.status.connected,.status.completed{color:var(--green);background:#47d7a018}.status.error,.status.failed{color:var(--red);background:#ff777718}.status.running,.status.connecting{color:var(--yellow);background:#f6c96b18}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 12px;background:#091f19;color:var(--text)}input{min-width:0;flex:1}button{cursor:pointer;background:#176b4d;border-color:#2b9b70;font-weight:650}button.secondary{background:#14352d;border-color:var(--line)}button:disabled{opacity:.5;cursor:wait}.form{display:flex;gap:8px;flex-wrap:wrap}.form input{min-width:150px}.empty{color:var(--muted);padding:14px 0;font-size:13px}.footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}@media(max-width:720px){main{padding:18px 12px 32px}.grid{grid-template-columns:repeat(2,1fr)}.section{grid-template-columns:1fr}.top{align-items:flex-start}.pill{display:none}.metric{font-size:30px}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand"><div class="orb"></div><div><div class="eyebrow">Centro de inteligência multi-IA</div><h1>Bbr AI Council</h1><p>Conselho conectado. Trabalho monitorizado.</p></div></div><span class="pill" id="connection">A sincronizar…</span></header>
+<section class="grid">
+<div class="card"><div class="label">IAs ligadas</div><div class="metric green" id="connected">—</div><div class="label">Conexões MCP ativas</div></div>
+<div class="card"><div class="label">IAs a trabalhar</div><div class="metric" id="working">—</div><div class="label">Com tarefas em execução</div></div>
+<div class="card"><div class="label">Disponíveis</div><div class="metric" id="available">—</div><div class="label">Ligadas e sem tarefa ativa</div></div>
+<div class="card"><div class="label">Desligadas</div><div class="metric" id="disconnected">—</div><div class="label">Sem conexão neste momento</div></div>
+</section>
+<section class="section">
+<div class="panel"><h2>Servidores e agentes</h2><div id="servers" class="empty">A carregar servidores…</div>
+<div class="actions"><form class="form" id="addForm"><input id="serverName" placeholder="Nome do servidor" required maxlength="80"><input id="serverUrl" type="url" placeholder="https://servidor.example/mcp" required><button id="addBtn">Adicionar MCP</button></form></div>
+<p class="sub">Adiciona apenas servidores MCP confiáveis. É necessária uma ligação HTTPS pública.</p></div>
+<div class="panel"><h2>Atividade recente</h2><div id="activity" class="empty">A carregar atividade…</div></div>
+</section>
+<section class="panel" style="margin-top:14px"><h2>Quadro de tarefas <span class="pill" id="taskCount">0 em execução</span></h2><div id="tasks" class="empty">Ainda não existem tarefas.</div></section>
+<div class="footer">Bbr AI Council · Monitorização baseada em ligações e sinais de atividade reais</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function statusLabel(s){return ({connected:"Ligado",disconnected:"Desligado",connecting:"A ligar",error:"Erro",running:"A trabalhar",pending:"Pendente",completed:"Concluída",failed:"Falhou"})[s]||s||"Desconhecido"}
+async function refresh(){
+ try{
+  const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error("API indisponível");const d=await r.json();
+  $("connection").textContent="● Sistema online · "+new Date(d.at).toLocaleTimeString();
+  for(const k of ["connected","working","available","disconnected"])$(k).textContent=d.counts[k]??0;
+  $("servers").innerHTML=d.servers.length?d.servers.map(s=>'<div class="server"><div><div class="server-name">'+esc(s.name)+'</div><div class="sub">'+esc(s.url)+' · '+(s.tools?.length||0)+' ferramentas</div>'+(s.lastError?'<div class="sub" style="color:var(--red)">'+esc(s.lastError)+'</div>':'')+'</div><div class="actions"><span class="status '+esc(s.status)+'">'+statusLabel(s.status)+'</span>'+(s.status==="connected"?'<button class="secondary" onclick="disconnectServer(\''+esc(s.id)+'\')">Desligar</button>':'<button onclick="connectServer(\''+esc(s.id)+'\')">Ligar</button>')+'</div></div>').join(""):'<div class="empty">Nenhum servidor MCP registado. Adiciona o primeiro acima.</div>';
+  $("activity").innerHTML=d.activity.length?d.activity.slice(0,12).map(a=>'<div class="event"><div><div>'+esc(a.message)+'</div><div class="sub">'+new Date(a.at).toLocaleString()+'</div></div><span class="status">'+esc(a.type)+'</span></div>').join(""):'<div class="empty">Sem atividade registada.</div>';
+  $("tasks").innerHTML=d.tasks.length?d.tasks.map(t=>'<div class="task"><div><div class="server-name">'+esc(t.title)+'</div><div class="sub">'+esc(t.description)+'</div></div><span class="status '+esc(t.status)+'">'+statusLabel(t.status)+'</span></div>').join(""):'<div class="empty">Ainda não existem tarefas.</div>';
+  $("taskCount").textContent=d.counts.runningTasks+" em execução";
+ }catch(e){$("connection").textContent="● Sem ligação ao servidor";console.error(e)}
+}
+async function connectServer(id){await fetch("/api/servers/"+encodeURIComponent(id)+"/connect",{method:"POST"});refresh()}
+async function disconnectServer(id){await fetch("/api/servers/"+encodeURIComponent(id)+"/disconnect",{method:"POST"});refresh()}
+$("addForm").addEventListener("submit",async e=>{e.preventDefault();$("addBtn").disabled=true;try{const r=await fetch("/api/servers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("serverName").value,url:$("serverUrl").value})});const d=await r.json();if(!r.ok)throw Error(d.error||"Não foi possível adicionar");$("serverName").value="";$("serverUrl").value="";await refresh()}catch(err){alert(err.message)}finally{$("addBtn").disabled=false}});
+refresh();setInterval(refresh,5000);
+</script></body></html>
