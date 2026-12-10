@@ -63,6 +63,28 @@ A primeira versão não faz login OAuth nem suporta todos os métodos de autenti
 - **Disponíveis:** ligados e sem atividade de trabalho.
 - **Desligadas:** desconectadas, com erro ou com heartbeat expirado.
 
+## Debate entre IAs
+
+O painel inclui uma sala de debate multi-modelo:
+
+1. Adiciona pelo menos dois modelos através de endpoints compatíveis com OpenAI Chat Completions.
+2. Cada modelo apresenta uma proposta inicial em paralelo.
+3. Em 1 a 3 rondas, cada modelo lê as respostas dos outros, critica e revê a sua posição.
+4. O primeiro modelo configurado atua como presidente e produz a síntese final, incluindo consenso, divergências, riscos e próximos passos.
+5. O resultado preserva as respostas individuais e os erros de cada participante.
+
+O Council também expõe a ferramenta MCP `council_run_debate` e a API `POST /api/debates`.
+
+### Configuração dos modelos
+
+No painel, preencher nome, URL base HTTPS do provedor, identificador exato do modelo, chave API e papel. O adaptador usa o formato `/chat/completions` compatível com OpenAI. Para endpoints que já terminem em `/chat/completions`, usar o URL completo.
+
+**Custos:** o software Bbr AI Council e o motor de debate não cobram. As chamadas aos provedores externos podem ter limites gratuitos, exigir faturação ou gerar custos. O Council não garante que uma API seja gratuita; confirma os termos do provedor antes de a utilizar.
+
+**Segredos e persistência:** as chaves API são mantidas apenas na memória do processo, não são devolvidas ao navegador e não são guardadas em ficheiros. Os modelos e debates também ficam em memória e desaparecem quando o processo reinicia ou o serviço é suspenso/recriado. Para produção, ligar armazenamento persistente e gestão de segredos.
+
+**Acesso:** configurar `COUNCIL_ADMIN_TOKEN` no Render antes de adicionar chaves ou iniciar debates. As rotas de configuração e execução de debates recusam operações administrativas quando esse token não está configurado.
+
 ## Limitações conhecidas
 
 Esta versão mantém registos, tarefas e atividade em memória. Reinícios e suspensão do serviço podem apagar esses dados. Ainda não existe execução autónoma de modelos de IA: o Council encaminha ferramentas MCP existentes e monitoriza agentes que enviem heartbeats. Uma IA só participa como agente se disponibilizar ferramentas MCP utilizáveis ou um adaptador compatível.
