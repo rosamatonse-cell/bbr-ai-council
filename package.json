@@ -1,0 +1,20 @@
+{
+  "name": "bbr-ai-council",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Multi-MCP council server with live agent monitoring dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "express": "^5.1.0",
+    "zod": "^3.25.0"
+  }
+}
