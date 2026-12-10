@@ -317,9 +317,8 @@ app.post("/api/debates", requireCouncilAdmin, async (req, res) => {
 });
 
 
-const oauthClients = new Map();
 const oauthCodes = new Map();
-const oauthAccessTokens = new Map();
+const oauthRevokedTokens = new Set();
 const OAUTH_CODE_TTL_MS = 5 * 60 * 1000;
 const OAUTH_ACCESS_TTL_MS = 60 * 60 * 1000;
 const OAUTH_SCOPE = "mcp";
@@ -352,6 +351,37 @@ function oauthMetadata(origin) {
     scopes_supported: [OAUTH_SCOPE]
   };
 }
+function signOAuthPayload(payload) {
+  if (!ADMIN_TOKEN) throw new Error("COUNCIL_ADMIN_TOKEN não está configurado.");
+  return crypto.createHmac("sha256", ADMIN_TOKEN).update(payload).digest("base64url");
+}
+function makeOAuthClientId(name, redirectUris) {
+  const payload = Buffer.from(JSON.stringify({ name, redirectUris })).toString("base64url");
+  return payload + "." + signOAuthPayload(payload);
+}
+function readOAuthClientId(clientId) {
+  const [payload, signature, extra] = String(clientId || "").split(".");
+  if (!payload || !signature || extra || !constantTimeEqual(signature, signOAuthPayload(payload))) return null;
+  try {
+    const client = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof client.name !== "string" || !Array.isArray(client.redirectUris)) return null;
+    return { clientId, name: client.name, redirectUris: client.redirectUris };
+  } catch { return null; }
+}
+function issueOAuthAccessToken(clientId, scope) {
+  const payload = Buffer.from(JSON.stringify({ clientId, scope, exp: Date.now() + OAUTH_ACCESS_TTL_MS })).toString("base64url");
+  return payload + "." + signOAuthPayload(payload);
+}
+function validateOAuthAccessToken(token) {
+  if (!token || oauthRevokedTokens.has(token)) return null;
+  const [payload, signature, extra] = String(token).split(".");
+  if (!payload || !signature || extra || !constantTimeEqual(signature, signOAuthPayload(payload))) return null;
+  try {
+    const record = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return record.exp > Date.now() && String(record.scope || "").split(" ").includes(OAUTH_SCOPE) ? record : null;
+  } catch { return null; }
+}
+
 function isRegisteredRedirect(client, redirectUri) {
   return Boolean(client && client.redirectUris.includes(redirectUri));
 }
@@ -385,8 +415,8 @@ app.post("/register", (req, res) => {
       return res.status(400).json({ error: "invalid_client_metadata", error_description: "Envia entre 1 e 10 redirect_uris." });
     }
     const redirectUris = [...new Set(supplied.map(validateOAuthRedirect))];
-    const clientId = crypto.randomUUID();
-    oauthClients.set(clientId, { clientId, name, redirectUris, createdAt: Date.now() });
+    if (!ADMIN_TOKEN) return res.status(503).json({ error: "server_error", error_description: "COUNCIL_ADMIN_TOKEN não está configurado no Render." });
+    const clientId = makeOAuthClientId(name, redirectUris);
     res.status(201).json({
       client_id: clientId,
       client_name: name,
@@ -402,7 +432,7 @@ app.post("/register", (req, res) => {
 
 app.get("/authorize", (req, res) => {
   const q = req.query;
-  const client = oauthClients.get(String(q.client_id || ""));
+  const client = readOAuthClientId(String(q.client_id || ""));
   const redirectUri = String(q.redirect_uri || "");
   if (q.response_type !== "code" || !isRegisteredRedirect(client, redirectUri) ||
       q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(String(q.code_challenge || "")) ||
@@ -421,7 +451,7 @@ app.get("/authorize", (req, res) => {
 
 app.post("/authorize", (req, res) => {
   const body = req.body || {};
-  const client = oauthClients.get(String(body.client_id || ""));
+  const client = readOAuthClientId(String(body.client_id || ""));
   const redirectUri = String(body.redirect_uri || "");
   if (body.response_type !== "code" || !isRegisteredRedirect(client, redirectUri) ||
       body.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(String(body.code_challenge || "")) ||
@@ -462,15 +492,15 @@ app.post("/token", (req, res) => {
     return res.status(400).json({ error: "invalid_target" });
   }
   oauthCodes.delete(code);
-  const accessToken = crypto.randomBytes(32).toString("base64url");
-  oauthAccessTokens.set(accessToken, { clientId: record.clientId, scope: record.scope, expiresAt: Date.now() + OAUTH_ACCESS_TTL_MS });
+  const accessToken = issueOAuthAccessToken(record.clientId, record.scope);
   res.set("Cache-Control", "no-store");
   res.set("Pragma", "no-cache");
   res.json({ access_token: accessToken, token_type: "Bearer", expires_in: Math.floor(OAUTH_ACCESS_TTL_MS / 1000), scope: record.scope });
 });
 
 app.post("/revoke", (req, res) => {
-  oauthAccessTokens.delete(String(req.body?.token || ""));
+  const token = String(req.body?.token || "");
+  if (token) oauthRevokedTokens.add(token);
   res.status(200).json({});
 });
 
@@ -478,9 +508,8 @@ function requireMcpAuthorization(req, res) {
   const origin = publicOrigin(req);
   const token = bearerToken(req);
   if (ADMIN_TOKEN && constantTimeEqual(token, ADMIN_TOKEN)) return true;
-  const record = oauthAccessTokens.get(token);
-  if (record && record.expiresAt > Date.now() && record.scope.split(" ").includes(OAUTH_SCOPE)) return true;
-  if (token) oauthAccessTokens.delete(token);
+  const record = validateOAuthAccessToken(token);
+  if (record) return true;
   res.set("WWW-Authenticate", 'Bearer resource_metadata="' + origin + '/.well-known/oauth-protected-resource/mcp", error="invalid_token"');
   res.status(401).json({ error: "Autenticação OAuth necessária.", resource_metadata: origin + "/.well-known/oauth-protected-resource/mcp" });
   return false;
