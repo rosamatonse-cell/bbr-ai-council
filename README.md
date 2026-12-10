@@ -34,7 +34,7 @@ Criar um Web Service ligado a este repositório:
 
 O ficheiro `render.yaml` contém a configuração proposta. O plano inicial está definido como gratuito.
 
-Definir `COUNCIL_ADMIN_TOKEN` no ambiente do Render para proteger operações de escrita do painel e chamadas MCP. Se estiver definido, inserir o mesmo token no campo de administração do painel e configurar a autenticação Bearer no cliente MCP. Nunca colocar tokens no código ou em mensagens públicas.
+Definir `COUNCIL_ADMIN_TOKEN` no ambiente do Render para proteger operações de escrita do painel e chamadas MCP. Para ativar o Meta Muse Ember 1.1, definir também `OPENROUTER_API_KEY` no ambiente do Render. Se estiver definido, inserir o mesmo token no campo de administração do painel e configurar a autenticação Bearer no cliente MCP. Nunca colocar tokens no código ou em mensagens públicas.
 
 ## Ligar servidores MCP
 
@@ -55,6 +55,7 @@ A primeira versão não faz login OAuth nem suporta todos os métodos de autenti
 - `council_create_task`
 - `council_update_task`
 - `council_list_tasks`
+- `council_run_debate`
 
 ## Como os números são calculados
 
@@ -77,9 +78,11 @@ O Council também expõe a ferramenta MCP `council_run_debate` e a API `POST /ap
 
 ### Configuração dos modelos
 
-No painel, preencher nome, URL base HTTPS do provedor, identificador exato do modelo, chave API e papel. O adaptador usa o formato `/chat/completions` compatível com OpenAI. Para endpoints que já terminem em `/chat/completions`, usar o URL completo.
+O Meta Muse Ember 1.1 é adicionado automaticamente ao conselho quando `OPENROUTER_API_KEY` está configurada no servidor. Usa o identificador `meta/muse-ember-1.1:free`, o endpoint `https://openrouter.ai/api/v1` e o papel Engenheiro. A chave nunca é enviada ao navegador. No OpenRouter, a rota gratuita pode ter limites de utilização e disponibilidade variável.
 
-**Custos:** o software Bbr AI Council e o motor de debate não cobram. As chamadas aos provedores externos podem ter limites gratuitos, exigir faturação ou gerar custos. O Council não garante que uma API seja gratuita; confirma os termos do provedor antes de a utilizar.
+Para outros modelos, no painel preencher nome, URL base HTTPS do provedor, identificador exato do modelo, chave API e papel. O adaptador usa o formato `/chat/completions` compatível com OpenAI. Para endpoints que já terminem em `/chat/completions`, usar o URL completo.
+
+**Custos:** o software Bbr AI Council e o motor de debate não cobram. As chamadas aos provedores externos podem ter limites gratuitos, exigir faturação ou gerar custos. O Muse Ember 1.1 usa a rota gratuita `:free` enquanto ela estiver disponibilizada pelo OpenRouter. O Council não garante que uma API seja gratuita; confirma os termos do provedor antes de a utilizar.
 
 **Segredos e persistência:** as chaves API são mantidas apenas na memória do processo, não são devolvidas ao navegador e não são guardadas em ficheiros. Os modelos e debates também ficam em memória e desaparecem quando o processo reinicia ou o serviço é suspenso/recriado. Para produção, ligar armazenamento persistente e gestão de segredos.
 
