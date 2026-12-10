@@ -22,8 +22,26 @@ function safeBaseUrl(value) {
   return url.toString().replace(/\/$/, "");
 }
 
+function configuredModels() {
+  const items = [...models.values()];
+  const openRouterKey = String(process.env.OPENROUTER_API_KEY || "").trim();
+  if (openRouterKey) {
+    items.push({
+      id: "openrouter-muse-ember-1-1",
+      name: "Meta Muse Ember 1.1",
+      model: "meta/muse-ember-1.1:free",
+      baseUrl: "https://openrouter.ai/api/v1",
+      apiKey: openRouterKey,
+      role: "Engenheiro",
+      provider: "OpenRouter",
+      builtIn: true
+    });
+  }
+  return items;
+}
+
 export function listDebateModels() {
-  return [...models.values()].map(({ apiKey, ...item }) => ({ ...item, keyConfigured: Boolean(apiKey) }));
+  return configuredModels().map(({ apiKey, ...item }) => ({ ...item, keyConfigured: Boolean(apiKey) }));
 }
 
 export function addDebateModel(input) {
@@ -64,7 +82,7 @@ async function askModel(model, messages, temperature = 0.4) {
 export async function runDebate({ prompt, rounds = 2, chairmanId = null }) {
   const question = String(prompt || "").trim();
   if (question.length < 8 || question.length > 12000) throw new Error("A missão deve ter entre 8 e 12.000 caracteres.");
-  const selected = [...models.values()];
+  const selected = configuredModels();
   if (selected.length < 2) throw new Error("Adiciona pelo menos dois modelos antes de iniciar um debate.");
   const roundCount = Math.min(3, Math.max(1, Number(rounds) || 2));
   const chairman = selected.find(m => m.id === chairmanId) || selected[0];
