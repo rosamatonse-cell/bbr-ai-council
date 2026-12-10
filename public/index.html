@@ -25,7 +25,7 @@ main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;align
 
 <section class="panel" style="margin-top:14px">
  <h2>Conselho de debate entre IAs</h2>
- <p class="sub">Adiciona pelo menos dois modelos compatíveis com a API Chat Completions. As chaves ficam apenas na memória deste servidor enquanto estiver ativo; não são guardadas no navegador.</p>
+ <p class="sub">Adiciona modelos compatíveis com Chat Completions. O Meta Muse Ember 1.1 aparece automaticamente quando OPENROUTER_API_KEY estiver configurada no Render. Nunca coloques chaves privadas neste painel público.</p>
  <form id="modelForm" class="form" style="margin-top:12px">
   <input id="modelName" placeholder="Nome (ex.: Investigador)" required maxlength="60">
   <input id="modelBase" placeholder="URL base HTTPS do provedor" required>
@@ -73,7 +73,7 @@ $("addForm").addEventListener("submit",async e=>{e.preventDefault();$("addBtn").
 async function loadModels(){
  try{
   const r=await fetch("/api/models",{cache:"no-store"});const items=await r.json();
-  $("modelList").innerHTML=items.length?items.map(m=>'<div class="server"><div><div class="server-name">'+esc(m.name)+' · '+esc(m.role)+'</div><div class="sub">'+esc(m.model)+' · '+(m.keyConfigured?'Chave configurada':'Sem chave')+'</div></div><button class="secondary" onclick="removeModel(\''+esc(m.id)+'\')">Remover</button></div>').join(""):'<div class="empty">Ainda não há membros. Adiciona dois modelos para começar.</div>';
+  $("modelList").innerHTML=items.length?items.map(m=>'<div class="server"><div><div class="server-name">'+esc(m.name)+' · '+esc(m.role)+(m.builtIn?' · Integrado':'')+'</div><div class="sub">'+esc(m.model)+' · '+(m.keyConfigured?'Chave configurada':'Sem chave')+'</div></div>'+(m.builtIn?'<span class="status">OpenRouter</span>':'<button class="secondary" onclick="removeModel(\''+esc(m.id)+'\')">Remover</button>')+'</div>').join(""):'<div class="empty">Ainda não há membros. Adiciona dois modelos para começar.</div>';
  }catch(e){$("modelList").textContent="Não foi possível carregar os modelos."}
 }
 async function removeModel(id){
