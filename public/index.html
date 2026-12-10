@@ -6,7 +6,7 @@
 <style>
 :root{color-scheme:dark;--bg:#071b17;--panel:#102923;--panel2:#15352d;--line:#285047;--text:#ecf7f2;--muted:#9db9ad;--green:#47d7a0;--red:#ff7777;--yellow:#f6c96b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#123b30 0,#071b17 55%);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif;min-height:100vh}
-main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c8ffea,#38c995 35%,#08734e 70%);box-shadow:0 0 30px #36d49a55}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;text-transform:uppercase}h1{font-size:23px;margin:2px 0}p{color:var(--muted);margin:4px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:linear-gradient(145deg,#14352d,#0d261f);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 12px 35px #0002}.metric{font-size:34px;font-weight:750;margin:8px 0 2px}.label{color:var(--muted);font-size:13px}.metric.green{color:var(--green)}.section{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:16px;margin:0 0 14px}.server,.event,.task{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffffff12}.server:first-of-type,.event:first-of-type,.task:first-of-type{border-top:0}.server-name{font-weight:650}.sub{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.status{font-size:11px;border-radius:999px;padding:5px 9px;background:#ffffff12;color:var(--muted);white-space:nowrap}.status.connected,.status.completed{color:var(--green);background:#47d7a018}.status.error,.status.failed{color:var(--red);background:#ff777718}.status.running,.status.connecting{color:var(--yellow);background:#f6c96b18}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 12px;background:#091f19;color:var(--text)}input{min-width:0;flex:1}button{cursor:pointer;background:#176b4d;border-color:#2b9b70;font-weight:650}button.secondary{background:#14352d;border-color:var(--line)}button:disabled{opacity:.5;cursor:wait}.form{display:flex;gap:8px;flex-wrap:wrap}.form input{min-width:150px}.empty{color:var(--muted);padding:14px 0;font-size:13px}.footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}@media(max-width:720px){main{padding:18px 12px 32px}.grid{grid-template-columns:repeat(2,1fr)}.section{grid-template-columns:1fr}.top{align-items:flex-start}.pill{display:none}.metric{font-size:30px}}
+main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c8ffea,#38c995 35%,#08734e 70%);box-shadow:0 0 30px #36d49a55}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;text-transform:uppercase}h1{font-size:23px;margin:2px 0}p{color:var(--muted);margin:4px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:linear-gradient(145deg,#14352d,#0d261f);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 12px 35px #0002}.metric{font-size:34px;font-weight:750;margin:8px 0 2px}.label{color:var(--muted);font-size:13px}.metric.green{color:var(--green)}.section{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:16px;margin:0 0 14px}.server,.event,.task{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffffff12}.server:first-of-type,.event:first-of-type,.task:first-of-type{border-top:0}.server-name{font-weight:650}.sub{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.status{font-size:11px;border-radius:999px;padding:5px 9px;background:#ffffff12;color:var(--muted);white-space:nowrap}.status.connected,.status.completed{color:var(--green);background:#47d7a018}.status.error,.status.failed{color:var(--red);background:#ff777718}.status.running,.status.connecting{color:var(--yellow);background:#f6c96b18}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}textarea,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 12px;background:#091f19;color:var(--text);width:100%;min-width:0}textarea{min-height:110px;resize:vertical}input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 12px;background:#091f19;color:var(--text)}input{min-width:0;flex:1}button{cursor:pointer;background:#176b4d;border-color:#2b9b70;font-weight:650}button.secondary{background:#14352d;border-color:var(--line)}button:disabled{opacity:.5;cursor:wait}.form{display:flex;gap:8px;flex-wrap:wrap}.form input{min-width:150px}.empty{color:var(--muted);padding:14px 0;font-size:13px}.footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}@media(max-width:720px){main{padding:18px 12px 32px}.grid{grid-template-columns:repeat(2,1fr)}.section{grid-template-columns:1fr}.top{align-items:flex-start}.pill{display:none}.metric{font-size:30px}}
 </style></head>
 <body><main>
 <header class="top"><div class="brand"><div class="orb"></div><div><div class="eyebrow">Centro de inteligência multi-IA</div><h1>Bbr AI Council</h1><p>Conselho conectado. Trabalho monitorizado.</p></div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="adminToken" type="password" placeholder="Token admin (se configurado)" style="max-width:190px"><span class="pill" id="connection">A sincronizar…</span></div></header>
@@ -22,7 +22,32 @@ main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;align
 <p class="sub">Adiciona apenas servidores MCP confiáveis. É necessária uma ligação HTTPS pública.</p></div>
 <div class="panel"><h2>Atividade recente</h2><div id="activity" class="empty">A carregar atividade…</div></div>
 </section>
-<section class="panel" style="margin-top:14px"><h2>Quadro de tarefas <span class="pill" id="taskCount">0 em execução</span></h2><div id="tasks" class="empty">Ainda não existem tarefas.</div></section>
+
+<section class="panel" style="margin-top:14px">
+ <h2>Conselho de debate entre IAs</h2>
+ <p class="sub">Adiciona pelo menos dois modelos compatíveis com a API Chat Completions. As chaves ficam apenas na memória deste servidor enquanto estiver ativo; não são guardadas no navegador.</p>
+ <form id="modelForm" class="form" style="margin-top:12px">
+  <input id="modelName" placeholder="Nome (ex.: Investigador)" required maxlength="60">
+  <input id="modelBase" placeholder="URL base HTTPS do provedor" required>
+  <input id="modelId" placeholder="ID exato do modelo" required>
+  <input id="modelKey" type="password" placeholder="Chave API (não partilhes no chat)" required>
+  <select id="modelRole"><option>Investigador</option><option>Crítico</option><option>Engenheiro</option><option>Estrategista</option><option>Generalista</option></select>
+  <button id="modelBtn">Adicionar membro</button>
+ </form>
+ <div id="modelList" class="empty">A carregar membros…</div>
+ <div style="border-top:1px solid #ffffff18;margin:18px 0"></div>
+ <form id="debateForm">
+  <label class="label" for="debatePrompt">Missão para o conselho</label>
+  <textarea id="debatePrompt" placeholder="Descreve o problema, projeto ou decisão que as IAs devem debater…" required minlength="8" maxlength="12000"></textarea>
+  <div class="form" style="margin-top:9px;align-items:center">
+   <select id="debateRounds" style="max-width:180px"><option value="1">1 ronda de crítica</option><option value="2" selected>2 rondas de crítica</option><option value="3">3 rondas de crítica</option></select>
+   <button id="debateBtn">Iniciar debate</button>
+  </div>
+ </form>
+ <div id="debateResult" style="margin-top:16px"></div>
+ <p class="sub">Atenção: o Bbr AI Council é gratuito como software, mas os provedores podem cobrar pelas chamadas ou aplicar limites gratuitos. Confirma as condições antes de adicionar uma chave. Os membros e debates são mantidos em memória e podem desaparecer quando o serviço reiniciar.</p>
+</section>
+\n<section class="panel" style="margin-top:14px"><h2>Quadro de tarefas <span class="pill" id="taskCount">0 em execução</span></h2><div id="tasks" class="empty">Ainda não existem tarefas.</div></section>
 <div class="footer">Bbr AI Council · Monitorização baseada em ligações e sinais de atividade reais</div>
 </main>
 <script>
@@ -44,5 +69,34 @@ async function refresh(){
 async function connectServer(id){await fetch("/api/servers/"+encodeURIComponent(id)+"/connect",{method:"POST",headers:authHeaders()});refresh()}
 async function disconnectServer(id){await fetch("/api/servers/"+encodeURIComponent(id)+"/disconnect",{method:"POST",headers:authHeaders()});refresh()}
 $("addForm").addEventListener("submit",async e=>{e.preventDefault();$("addBtn").disabled=true;try{const r=await fetch("/api/servers",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},body:JSON.stringify({name:$("serverName").value,url:$("serverUrl").value})});const d=await r.json();if(!r.ok)throw Error(d.error||"Não foi possível adicionar");$("serverName").value="";$("serverUrl").value="";await refresh()}catch(err){alert(err.message)}finally{$("addBtn").disabled=false}});
-refresh();setInterval(refresh,5000);
+
+async function loadModels(){
+ try{
+  const r=await fetch("/api/models",{cache:"no-store"});const items=await r.json();
+  $("modelList").innerHTML=items.length?items.map(m=>'<div class="server"><div><div class="server-name">'+esc(m.name)+' · '+esc(m.role)+'</div><div class="sub">'+esc(m.model)+' · '+(m.keyConfigured?'Chave configurada':'Sem chave')+'</div></div><button class="secondary" onclick="removeModel(\''+esc(m.id)+'\')">Remover</button></div>').join(""):'<div class="empty">Ainda não há membros. Adiciona dois modelos para começar.</div>';
+ }catch(e){$("modelList").textContent="Não foi possível carregar os modelos."}
+}
+async function removeModel(id){
+ try{const r=await fetch("/api/models/"+encodeURIComponent(id),{method:"DELETE",headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error||"Falha ao remover");loadModels()}catch(e){alert(e.message)}
+}
+$("modelForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("modelBtn").disabled=true;
+ try{
+  const body={name:$("modelName").value,baseUrl:$("modelBase").value,model:$("modelId").value,apiKey:$("modelKey").value,role:$("modelRole").value};
+  const r=await fetch("/api/models",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Não foi possível adicionar o modelo");
+  $("modelKey").value="";$("modelName").value="";$("modelId").value="";loadModels();
+ }catch(err){alert(err.message)}finally{$("modelBtn").disabled=false}
+});
+$("debateForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("debateBtn").disabled=true;$("debateResult").innerHTML='<div class="empty">As IAs estão a preparar propostas, a criticar-se e a rever as respostas…</div>';
+ try{
+  const r=await fetch("/api/debates",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},body:JSON.stringify({prompt:$("debatePrompt").value,rounds:Number($("debateRounds").value)})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"O debate falhou");
+  $("debateResult").innerHTML='<div class="card"><div class="eyebrow">Relatório final · Presidente: '+esc(d.chairman)+'</div><h3>Decisão do Conselho</h3><p style="white-space:pre-wrap;line-height:1.55">'+esc(d.synthesis)+'</p><div class="sub">'+d.respondingModels+' modelos responderam · '+d.rounds.length+' fases de debate</div></div>'+d.rounds.map(round=>'<div class="card" style="margin-top:10px"><h3>'+esc(round.label)+'</h3>'+round.responses.map(a=>'<div class="event"><div><b>'+esc(a.modelName)+' · '+esc(a.role)+'</b><p style="white-space:pre-wrap;line-height:1.5">'+esc(a.answer)+'</p></div></div>').join("")+'</div>').join("")+(d.errors.length?'<div class="card" style="margin-top:10px"><b>Ocorrências</b>'+d.errors.map(x=>'<p class="sub">'+esc(x.model)+' · '+esc(x.stage)+': '+esc(x.error)+'</p>').join("")+'</div>':'');
+  refresh();
+ }catch(err){$("debateResult").innerHTML='<div class="card"><b>Debate não concluído</b><p>'+esc(err.message)+'</p></div>'}finally{$("debateBtn").disabled=false}
+});
+loadModels();
+\nrefresh();setInterval(refresh,5000);
 </script></body></html>
