@@ -331,7 +331,7 @@ app.post("/mcp", async (req, res) => {
 app.get("/mcp", (_req, res) => res.status(405).json({ error: "Use Streamable HTTP POST for MCP requests." }));
 app.delete("/mcp", (_req, res) => res.status(405).json({ error: "Stateless MCP session." }));
 
-app.get("*", (req, res, next) => {
+app.get("/{*splat}", (req, res, next) => {
   if (req.path.startsWith("/api/") || req.path === "/mcp") return next();
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
