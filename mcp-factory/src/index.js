@@ -206,7 +206,7 @@ app.get("/oauth/authorize", (req, res) => {
     return sendOAuthError(res, redirectUri, state, "invalid_target", "The resource must be one of the Bbr MCP endpoints.");
   }
   const scope = String(p.scope || OAUTH_SCOPE);
-  if (scope.split(/\s+/).some(s => s !== OAUTH_SCOPE)) {
+  if (scope.split(/\s+/).some(s => !OAUTH_SCOPES.includes(s))) {
     return sendOAuthError(res, redirectUri, state, "invalid_scope", "Unsupported scope.");
   }
   const nonce = randomBytes(24).toString("base64url");
