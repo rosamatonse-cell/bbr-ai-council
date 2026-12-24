@@ -1,5 +1,4 @@
 import express from "express";
-import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
@@ -7,6 +6,15 @@ import { servers } from "./servers.js";
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
+app.use((req, res, next) => {
+  if (req.path.startsWith("/mcp/")) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, Last-Event-Id");
+    if (req.method === "OPTIONS") return res.status(204).end();
+  }
+  next();
+});
 
 const PORT = Number(process.env.PORT || 3000);
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
@@ -146,11 +154,6 @@ function createMcpServer(profile) {
 app.all("/mcp/:serverId", authenticate, async (req, res) => {
   const profile = servers.find(s => s.id === req.params.serverId);
   if (!profile) return res.status(404).json({ error: "Unknown MCP server" });
-
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, Last-Event-Id");
-  if (req.method === "OPTIONS") return res.status(204).end();
 
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
