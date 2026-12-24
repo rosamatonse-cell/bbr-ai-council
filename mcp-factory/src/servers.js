@@ -43,7 +43,6 @@ export const servers = [
   ["multilingual","Bbr-Multilingual-MCP","Comunicação e adaptação entre idiomas."],
   ["portuguese","Bbr-Portuguese-MCP","Português, gramática e estilo."],
   ["english","Bbr-English-MCP","Inglês, gramática e comunicação."],
-  ["french","Bbr-French-MCP","Francês, gramática e comunicação."],
   ["spanish","Bbr-Spanish-MCP","Espanhol, gramática e comunicação."],
   ["arabic","Bbr-Arabic-MCP","Árabe, tradução e comunicação."],
   ["creative-ideas","Bbr-Creative-Ideas-MCP","Ideação e desenvolvimento criativo."],
