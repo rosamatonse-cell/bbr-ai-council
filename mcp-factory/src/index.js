@@ -94,7 +94,7 @@ function authMetadata() {
     grant_types_supported: ["authorization_code", "refresh_token"],
     token_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: [OAUTH_SCOPE],
+    scopes_supported: OAUTH_SCOPES,
     authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: false
   };
@@ -262,7 +262,7 @@ app.post("/oauth/authorize/approve", (req, res) => {
   const code = randomBytes(32).toString("base64url");
   authCodes.set(code, {
     clientId, redirectUri, resource, challenge,
-    expiresAt: Date.now() + 5 * 60 * 1000
+    expiresAt: Date.now() + 5 * 60 * 1000, scope: String(p.scope || OAUTH_SCOPE)
   });
   const target = new URL(redirectUri);
   target.searchParams.set("code", code);
@@ -301,7 +301,7 @@ app.post("/oauth/token", (req, res) => {
       return res.status(400).json({ error: "invalid_grant" });
     }
     refreshTokens.delete(oldRefresh);
-    return res.setHeader("Cache-Control", "no-store").json(issueTokenPair(clientId, resource));
+    return res.setHeader("Cache-Control", "no-store").json(issueTokenPair(clientId, resource, record.scope));
   }
   return res.status(400).json({ error: "unsupported_grant_type" });
 });
