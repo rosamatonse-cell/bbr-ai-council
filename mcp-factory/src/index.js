@@ -26,6 +26,7 @@ const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const ISSUER = process.env.PUBLIC_BASE_URL || "https://bbr-ai-mcp-factory.onrender.com";
 const OAUTH_SCOPE = "mcp:tools";
+const OAUTH_SCOPES = [OAUTH_SCOPE, "offline_access"];
 const authCodes = new Map();
 const accessTokens = new Map();
 const refreshTokens = new Map();
@@ -78,7 +79,7 @@ function resourceMetadata(resourcePath) {
   return {
     resource,
     authorization_servers: [ISSUER],
-    scopes_supported: [OAUTH_SCOPE],
+    scopes_supported: OAUTH_SCOPES,
     bearer_methods_supported: ["header"]
   };
 }
@@ -98,18 +99,18 @@ function authMetadata() {
     client_id_metadata_document_supported: false
   };
 }
-function issueTokenPair(clientId, resource) {
+function issueTokenPair(clientId, resource, scope) {
   const accessToken = randomBytes(32).toString("base64url");
   const refreshToken = randomBytes(48).toString("base64url");
   const now = Date.now();
-  accessTokens.set(accessToken, { clientId, resource, expiresAt: now + 60 * 60 * 1000 });
-  refreshTokens.set(refreshToken, { clientId, resource, expiresAt: now + 30 * 24 * 60 * 60 * 1000 });
+  accessTokens.set(accessToken, { clientId, resource, scope, expiresAt: now + 60 * 60 * 1000 });
+  refreshTokens.set(refreshToken, { clientId, resource, scope, expiresAt: now + 30 * 24 * 60 * 60 * 1000 });
   return {
     access_token: accessToken,
     token_type: "Bearer",
     expires_in: 3600,
     refresh_token: refreshToken,
-    scope: OAUTH_SCOPE
+    scope: scope || OAUTH_SCOPE
   };
 }
 function htmlEscape(value) {
@@ -290,7 +291,7 @@ app.post("/oauth/token", (req, res) => {
         createHash("sha256").update(verifier).digest("base64url") !== record.challenge) {
       return res.status(400).json({ error: "invalid_grant", error_description: "PKCE verification failed." });
     }
-    return res.setHeader("Cache-Control", "no-store").json(issueTokenPair(clientId, resource));
+    return res.setHeader("Cache-Control", "no-store").json(issueTokenPair(clientId, resource, record.scope));
   }
   if (p.grant_type === "refresh_token") {
     const oldRefresh = String(p.refresh_token || "");
